@@ -106,8 +106,9 @@ const PaymentPage = () => {
 
             // Fetch Payment Intent
             if (data.course.price > 0) {
+                console.log("Creating payment intent. Price:", data.course.price, "Type:", typeof data.course.price);
                 const res = await api.post('/payment/create-payment-intent', {
-                    amount: data.course.price,
+                    amount: Number(data.course.price),
                     currency: 'inr'
                 });
                 setClientSecret(res.data.clientSecret);

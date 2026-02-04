@@ -32,6 +32,7 @@ import EnrollDetails from './pages/trainer/EnrollDetails';
 import FeedbackReview from './pages/trainer/FeedbackReview';
 import StudentDetails from './pages/trainer/StudentDetails';
 import TrainerProfile from './pages/trainer/TrainerProfile';
+import SubmissionModule from './pages/trainer/SubmissionModule';
 
 // Admin Pages
 import AdminLayout from './components/layout/AdminLayout';
@@ -89,6 +90,7 @@ function App() {
               <Route path="courses" element={<CourseModule />} />
               <Route path="content" element={<CourseContent />} />
               <Route path="tasks" element={<TaskModule />} />
+              <Route path="submissions" element={<SubmissionModule />} />
               <Route path="enrollments" element={<EnrollDetails />} />
               <Route path="grades" element={<StudentGrades />} />
               <Route path="feedback" element={<FeedbackReview />} />

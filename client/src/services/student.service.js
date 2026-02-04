@@ -1,7 +1,7 @@
 import api from "../api/axios";
 
-export const getAllCourses = async () => {
-  const res = await api.get("/student/courses");
+export const getAllCourses = async (search = "") => {
+  const res = await api.get("/student/courses", { params: { search } });
   return res.data;
 };
 

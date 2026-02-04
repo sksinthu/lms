@@ -37,7 +37,19 @@ export const deleteLesson = async (lessonId) => {
   return res.data;
 };
 
+
 export const toggleLessonPublish = async (lessonId) => {
   const res = await api.patch(`/trainer/lessons/${lessonId}/publish`);
+  return res.data;
+};
+
+// upload
+export const uploadMaterial = async (file) => {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const res = await api.post("/upload/material", formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
   return res.data;
 };

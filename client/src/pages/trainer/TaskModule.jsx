@@ -11,6 +11,7 @@ import {
   toggleQuizPublish,
   deleteQuiz,
 } from "../../services/task.service";
+import { generateQuiz } from "../../services/ai.service";
 
 export default function TaskModule() {
   // selection
@@ -50,6 +51,14 @@ export default function TaskModule() {
   const [opt3, setOpt3] = useState("Database");
   const [opt4, setOpt4] = useState("OS");
   const [correctIndex, setCorrectIndex] = useState(1);
+  const [qType, setQType] = useState("mcq"); // mcq | short_answer
+  const [shortAnswer, setShortAnswer] = useState("");
+  const [questionsList, setQuestionsList] = useState([]);
+
+  // AI Quiz Generator
+  const [aiTopic, setAiTopic] = useState("");
+  const [aiNumQuestions, setAiNumQuestions] = useState(5);
+  const [aiGenerating, setAiGenerating] = useState(false);
 
   // Load courses
   useEffect(() => {
@@ -211,33 +220,152 @@ export default function TaskModule() {
     }
   }
 
-  async function onCreateQuiz(e) {
-    e.preventDefault();
-    if (!lessonId) return alert("Select a lesson first");
-    if (!qTitle.trim()) return alert("Quiz title is required");
-
-    const options = [opt1, opt2, opt3, opt4].map((x) => x.trim()).filter(Boolean);
-    if (options.length < 2) return alert("Quiz needs at least 2 options");
-    if (correctIndex < 0 || correctIndex >= options.length) return alert("Correct option index invalid");
+  // AI Quiz Generator
+  async function handleGenerateQuiz() {
+    if (!aiTopic.trim()) {
+      return alert("Please enter a topic for quiz generation");
+    }
 
     try {
-      setError("");
+      setAiGenerating(true);
+      const result = await generateQuiz(aiTopic, aiNumQuestions);
+
+      // Add generated questions to the list
+      if (result.questions && result.questions.length > 0) {
+        setQuestionsList(prev => [...prev, ...result.questions]);
+        alert(`Generated ${result.questions.length} questions! Review and edit them below.`);
+        setAiTopic(""); // Clear topic
+      } else {
+        alert("No questions were generated. Try a different topic.");
+      }
+    } catch (e) {
+      alert("Failed to generate quiz: " + (e.response?.data?.message || e.message));
+    } finally {
+      setAiGenerating(false);
+    }
+  }
+
+  // actions
+  function handleAddQuestion() {
+    console.log("handleAddQuestion called");
+    if (!qq.trim()) return alert("Question text is required");
+
+    let questionPayload = {
+      question: qq,
+      type: qType,
+    };
+
+    if (qType === "mcq") {
+      const options = [opt1, opt2, opt3, opt4].map((x) => x.trim()).filter(Boolean);
+      if (options.length < 2) return alert("Quiz needs at least 2 options");
+      if (correctIndex < 0 || correctIndex >= options.length) return alert("Correct option index invalid (check options count)");
+      questionPayload.options = options;
+      questionPayload.correctIndex = Number(correctIndex);
+    } else {
+      if (!shortAnswer.trim()) return alert("Correct answer is required for short answer questions");
+      questionPayload.correctAnswer = shortAnswer.trim();
+    }
+
+    console.log("Adding question:", questionPayload);
+    setQuestionsList([...questionsList, questionPayload]);
+
+    // Reset form completely
+    setQQ("");
+    setOpt1("");
+    setOpt2("");
+    setOpt3("");
+    setOpt4("");
+    setCorrectIndex(1); // Reset to default
+    setShortAnswer("");
+    // We keep qType as user might want to add multiple of same type
+  }
+
+  function handleDeleteQuestion(index) {
+    setQuestionsList(questionsList.filter((_, i) => i !== index));
+  }
+
+  async function onCreateQuiz(e) {
+    e.preventDefault();
+    console.log("onCreateQuiz called");
+    console.log("lessonId:", lessonId);
+    console.log("qTitle:", qTitle);
+    console.log("questionsList:", questionsList);
+
+    if (!lessonId) {
+      console.log("STOPPED: No lesson selected");
+      return alert("Select a lesson first");
+    }
+
+    if (!qTitle.trim()) {
+      console.log("STOPPED: No quiz title");
+      return alert("Quiz title is required");
+    }
+
+    let finalQuestions = [...questionsList];
+    console.log("finalQuestions before check:", finalQuestions);
+
+    // Check if there is data in the form that hasn't been added yet
+    if (qq.trim()) {
+      const confirmAdd = window.confirm("You have a question typed but not added. Include it in the quiz?");
+      if (confirmAdd) {
+        let questionPayload = {
+          question: qq,
+          type: qType,
+        };
+
+        if (qType === "mcq") {
+          const options = [opt1, opt2, opt3, opt4].map((x) => x.trim()).filter(Boolean);
+          if (options.length < 2) return alert("Pending question needs at least 2 options");
+          if (correctIndex < 0 || correctIndex >= options.length) return alert("Pending question: Correct option index invalid");
+          questionPayload.options = options;
+          questionPayload.correctIndex = Number(correctIndex);
+        } else {
+          if (!shortAnswer.trim()) return alert("Pending question: Correct answer is required");
+          questionPayload.correctAnswer = shortAnswer.trim();
+        }
+        finalQuestions.push(questionPayload);
+      }
+    }
+
+    if (finalQuestions.length === 0) {
+      console.log("STOPPED: No questions in quiz");
+      return alert("Please add at least one question to the quiz.");
+    }
+
+    try {
+      console.log("Sending Quiz Payload:", JSON.stringify({
+        title: qTitle,
+        timeLimitMinutes: Number(qTime || 0),
+        totalMarks: Number(qMarks || 0),
+        questions: finalQuestions,
+      }, null, 2));
+
       const created = await createQuiz(lessonId, {
         title: qTitle,
         timeLimitMinutes: Number(qTime || 0),
         totalMarks: Number(qMarks || 0),
-        questions: [
-          {
-            question: qq,
-            options,
-            correctIndex: Number(correctIndex),
-          },
-        ],
+        questions: finalQuestions,
       });
+
+      console.log("Quiz created successfully:", created);
+      alert("Quiz Created Successfully!");
       setQuizzes((prev) => [created, ...prev]);
+
+      // Reset all
       setQTitle("");
+      setQuestionsList([]);
+      setQQ("");
+      setOpt1("");
+      setOpt2("");
+      setOpt3("");
+      setOpt4("");
+      setCorrectIndex(1);
+      setShortAnswer("");
     } catch (e2) {
-      setError(e2?.response?.data?.message || e2.message || "Create quiz failed");
+      console.error("Create quiz error:", e2);
+      const msg = e2?.response?.data?.message || e2.message || "Create quiz failed";
+      alert("Error creating quiz: " + msg);
+      setError(msg);
     }
   }
 
@@ -429,6 +557,59 @@ export default function TaskModule() {
           <p style={{ color: "#666" }}>Select a lesson to manage quizzes.</p>
         ) : (
           <>
+            {/* AI Quiz Generator */}
+            <div style={{
+              background: "linear-gradient(135deg, #f3e7ff 0%, #e9d5ff 100%)",
+              padding: "16px",
+              borderRadius: "12px",
+              border: "2px solid #a78bfa",
+              marginBottom: "20px"
+            }}>
+              <h4 style={{ margin: "0 0 12px 0", color: "#7c3aed", display: "flex", alignItems: "center", gap: 8 }}>
+                ✨ AI Quiz Generator
+              </h4>
+              <div style={grid2}>
+                <div>
+                  <label style={label}>Topic</label>
+                  <input
+                    value={aiTopic}
+                    onChange={(e) => setAiTopic(e.target.value)}
+                    style={input}
+                    placeholder="e.g., React Hooks, Photosynthesis, World War II"
+                  />
+                </div>
+                <div>
+                  <label style={label}>Number of Questions</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={10}
+                    value={aiNumQuestions}
+                    onChange={(e) => setAiNumQuestions(e.target.value)}
+                    style={input}
+                  />
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={handleGenerateQuiz}
+                disabled={aiGenerating}
+                style={{
+                  marginTop: "12px",
+                  padding: "10px 20px",
+                  borderRadius: "10px",
+                  border: "none",
+                  background: "linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%)",
+                  color: "#fff",
+                  cursor: aiGenerating ? "not-allowed" : "pointer",
+                  fontWeight: 700,
+                  opacity: aiGenerating ? 0.6 : 1
+                }}
+              >
+                {aiGenerating ? "Generating..." : "🚀 Generate Questions"}
+              </button>
+            </div>
+
             <form onSubmit={onCreateQuiz} style={{ display: "grid", gap: 10 }}>
               <div style={grid2}>
                 <div>
@@ -458,17 +639,6 @@ export default function TaskModule() {
                     style={input}
                   />
                 </div>
-                <div>
-                  <label style={label}>Correct Option Index (0-3)</label>
-                  <input
-                    type="number"
-                    min={0}
-                    max={3}
-                    value={correctIndex}
-                    onChange={(e) => setCorrectIndex(e.target.value)}
-                    style={input}
-                  />
-                </div>
               </div>
 
               <div>
@@ -476,32 +646,100 @@ export default function TaskModule() {
                 <input value={qq} onChange={(e) => setQQ(e.target.value)} style={input} />
               </div>
 
-              <div style={grid2}>
-                <div>
-                  <label style={label}>Option 1</label>
-                  <input value={opt1} onChange={(e) => setOpt1(e.target.value)} style={input} />
-                </div>
-                <div>
-                  <label style={label}>Option 2</label>
-                  <input value={opt2} onChange={(e) => setOpt2(e.target.value)} style={input} />
-                </div>
+              <div style={{ marginTop: 10 }}>
+                <label style={label}>Question Type</label>
+                <select value={qType} onChange={(e) => setQType(e.target.value)} style={select}>
+                  <option value="mcq">Multiple Choice (MCQ)</option>
+                  <option value="short_answer">Short Answer</option>
+                </select>
               </div>
 
-              <div style={grid2}>
-                <div>
-                  <label style={label}>Option 3</label>
-                  <input value={opt3} onChange={(e) => setOpt3(e.target.value)} style={input} />
-                </div>
-                <div>
-                  <label style={label}>Option 4</label>
-                  <input value={opt4} onChange={(e) => setOpt4(e.target.value)} style={input} />
-                </div>
-              </div>
+              {qType === "mcq" ? (
+                <>
+                  <div style={grid2}>
+                    <div>
+                      <label style={label}>Option 1</label>
+                      <input value={opt1} onChange={(e) => setOpt1(e.target.value)} style={input} />
+                    </div>
+                    <div>
+                      <label style={label}>Option 2</label>
+                      <input value={opt2} onChange={(e) => setOpt2(e.target.value)} style={input} />
+                    </div>
+                  </div>
 
-              <div style={{ display: "flex", justifyContent: "flex-end" }}>
-                <button style={primaryBtn}>Add Quiz</button>
+                  <div style={grid2}>
+                    <div>
+                      <label style={label}>Option 3</label>
+                      <input value={opt3} onChange={(e) => setOpt3(e.target.value)} style={input} />
+                    </div>
+                    <div>
+                      <label style={label}>Option 4</label>
+                      <input value={opt4} onChange={(e) => setOpt4(e.target.value)} style={input} />
+                    </div>
+                  </div>
+
+                  <div style={{ marginTop: 10 }}>
+                    <label style={label}>Correct Option Index (0-3)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={3}
+                      value={correctIndex}
+                      onChange={(e) => setCorrectIndex(e.target.value)}
+                      style={input}
+                    />
+                  </div>
+                </>
+              ) : (
+                <div style={{ marginTop: 10 }}>
+                  <label style={label}>Correct Answer (Exact Match)</label>
+                  <input
+                    value={shortAnswer}
+                    onChange={(e) => setShortAnswer(e.target.value)}
+                    style={input}
+                    placeholder="e.g. HyperText Markup Language"
+                  />
+                  <small style={{ color: "#777" }}>Student answer must match this exactly (case-insensitive).</small>
+                </div>
+              )}
+
+              <div style={{ display: "flex", justifyContent: "space-between", marginTop: 20 }}>
+                <button
+                  type="button"
+                  onClick={handleAddQuestion}
+                  style={{ ...secondaryBtn, background: "#f0f9ff", borderColor: "#bae6fd", color: "#0284c7" }}
+                >
+                  + Add Question
+                </button>
+
+                <button type="submit" style={primaryBtn}>Create Quiz ({questionsList.length} Qs)</button>
               </div>
             </form>
+
+            {/* Questions Preview List */}
+            {questionsList.length > 0 && (
+              <div style={{ marginTop: 20, padding: 10, background: "#f8fafc", borderRadius: 8, border: "1px dashed #cbd5e1" }}>
+                <h4 style={{ marginTop: 0, marginBottom: 10, color: "#334155" }}>Questions Added ({questionsList.length})</h4>
+                <div style={{ display: "grid", gap: 8 }}>
+                  {questionsList.map((q, idx) => (
+                    <div key={idx} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "#fff", padding: "8px 12px", borderRadius: 6, border: "1px solid #e2e8f0" }}>
+                      <div>
+                        <div style={{ fontWeight: 600, fontSize: 14 }}>{idx + 1}. {q.question}</div>
+                        <div style={{ fontSize: 12, color: "#64748b" }}>{q.type.toUpperCase()}</div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteQuestion(idx)}
+                        style={{ border: "none", background: "none", color: "#ef4444", cursor: "pointer", fontSize: 18 }}
+                        title="Remove"
+                      >
+                        &times;
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {loadingTasks ? (
               <p style={{ color: "#666", marginTop: 12 }}>Loading tasks...</p>
@@ -537,7 +775,7 @@ export default function TaskModule() {
           </>
         )}
       </Card>
-    </div>
+    </div >
   );
 }
 

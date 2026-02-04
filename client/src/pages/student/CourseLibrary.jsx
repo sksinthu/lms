@@ -8,14 +8,21 @@ const CourseLibrary = () => {
     const navigate = useNavigate();
     const [courses, setCourses] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [search, setSearch] = useState("");
 
+    // Debounced Search Effect
     useEffect(() => {
-        loadCourses();
-    }, []);
+        const timer = setTimeout(() => {
+            loadCourses(search);
+        }, 500);
 
-    async function loadCourses() {
+        return () => clearTimeout(timer);
+    }, [search]); // Re-run when search changes
+
+    async function loadCourses(query = "") {
+        setLoading(true);
         try {
-            const data = await getAllCourses();
+            const data = await getAllCourses(query);
             setCourses(data);
         } catch (error) {
             console.error("Failed to load courses", error);
@@ -36,8 +43,11 @@ const CourseLibrary = () => {
                         type="text"
                         placeholder="Search courses..."
                         className="px-4 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        onKeyDown={(e) => e.key === 'Enter' && loadCourses(search)}
                     />
-                    <Button className="!w-auto">Search</Button>
+                    <Button className="!w-auto" onClick={() => loadCourses(search)}>Search</Button>
                 </div>
             </div>
 
@@ -56,8 +66,8 @@ const CourseLibrary = () => {
                             <div className="flex-1">
                                 <div className="flex justify-between items-start mb-2">
                                     <span className={`text-xs font-semibold px-2 py-1 rounded-full ${course.level === 'beginner' ? 'bg-green-100 text-green-700' :
-                                            course.level === 'intermediate' ? 'bg-yellow-100 text-yellow-700' :
-                                                'bg-red-100 text-red-700'
+                                        course.level === 'intermediate' ? 'bg-yellow-100 text-yellow-700' :
+                                            'bg-red-100 text-red-700'
                                         }`}>
                                         {course.level?.charAt(0).toUpperCase() + course.level?.slice(1)}
                                     </span>

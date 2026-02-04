@@ -8,6 +8,7 @@ import {
   createLesson,
   deleteLesson,
   toggleLessonPublish,
+  uploadMaterial,
 } from "../../services/content.service";
 
 export default function CourseContent() {
@@ -37,6 +38,7 @@ export default function CourseContent() {
   const [resourceUrl, setResourceUrl] = useState("");
   const [contentText, setContentText] = useState("");
   const [durationMinutes, setDurationMinutes] = useState(0);
+  const [uploading, setUploading] = useState(false);
 
   // --- Load courses on first open
   useEffect(() => {
@@ -157,6 +159,7 @@ export default function CourseContent() {
 
   async function handleCreateLesson(e) {
     e.preventDefault();
+    console.log("Create Lesson Clicked");
     if (!moduleId) return alert("Select a module first");
     if (!lessonTitle.trim()) return alert("Lesson title is required");
 
@@ -171,9 +174,13 @@ export default function CourseContent() {
         durationMinutes: Number(durationMinutes || 0),
       };
 
+      console.log("Submitting Payload:", payload);
+      alert("Submitting: " + JSON.stringify(payload, null, 2));
+
       const created = await createLesson(moduleId, payload);
+      console.log("Created Lesson:", created);
       setLessons((prev) => [...prev, created]);
-//Add Module
+      //Add Module
       // clear form
       setLessonTitle("");
       setLessonType("video");
@@ -205,6 +212,26 @@ export default function CourseContent() {
       setLessons((prev) => prev.map((l) => (l._id === id ? updated : l)));
     } catch (e) {
       setError(e?.response?.data?.message || e.message || "Publish toggle failed");
+    }
+  }
+
+  async function handleFileUpload(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    setUploading(true);
+    setError("");
+    try {
+      console.log("Uploading file:", file.name);
+      const res = await uploadMaterial(file);
+      console.log("Upload Response:", res);
+      setResourceUrl(res.url);
+      console.log("Set Resource URL to:", res.url);
+      // Auto-set duration if possible or just notify
+    } catch (err) {
+      setError(err?.response?.data?.message || "File upload failed");
+    } finally {
+      setUploading(false);
     }
   }
 
@@ -361,14 +388,40 @@ export default function CourseContent() {
                   />
                 </div>
               ) : (
+
                 <div>
-                  <label style={label}>Resource URL</label>
-                  <input
-                    value={resourceUrl}
-                    onChange={(e) => setResourceUrl(e.target.value)}
-                    style={input}
-                    placeholder="https://..."
-                  />
+                  <label style={label}>Resource URL {lessonType !== "link" && "(or Upload File)"}</label>
+                  <div style={{ display: "flex", gap: 10 }}>
+                    <input
+                      value={resourceUrl}
+                      onChange={(e) => setResourceUrl(e.target.value)}
+                      style={{ ...input, flex: 1 }}
+                      placeholder={uploading ? "Uploading..." : "https://..."}
+                      disabled={uploading}
+                    />
+                    {lessonType !== "link" && (
+                      <div style={{ position: "relative", overflow: "hidden" }}>
+                        <button type="button" style={secondaryBtn} disabled={uploading}>
+                          {uploading ? "..." : "Upload"}
+                        </button>
+                        <input
+                          type="file"
+                          onChange={handleFileUpload}
+                          accept={lessonType === 'pdf' ? ".pdf" : "video/*"}
+                          style={{
+                            position: "absolute",
+                            top: 0,
+                            left: 0,
+                            width: "100%",
+                            height: "100%",
+                            opacity: 0,
+                            cursor: "pointer"
+                          }}
+                        />
+                      </div>
+                    )}
+                  </div>
+                  {uploading && <small style={{ color: '#7c3aed' }}>Uploading to secure storage...</small>}
                 </div>
               )}
 
@@ -425,9 +478,10 @@ export default function CourseContent() {
               </div>
             )}
           </>
-        )}
-      </Card>
-    </div>
+        )
+        }
+      </Card >
+    </div >
   );
 }
 

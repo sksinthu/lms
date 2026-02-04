@@ -44,6 +44,9 @@ export default function TrainerSidebar({ showClose = false, onClose, onNavigate 
         <NavLink to="/trainer/tasks" className={linkClass} onClick={onNavigate}>
           Task Module
         </NavLink>
+        <NavLink to="/trainer/submissions" className={linkClass} onClick={onNavigate}>
+          Submissions
+        </NavLink>
         <NavLink to="/trainer/grades" className={linkClass} onClick={onNavigate}>
           Student Grades
         </NavLink>

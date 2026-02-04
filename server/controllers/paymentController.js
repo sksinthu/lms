@@ -38,6 +38,9 @@ exports.createPaymentIntent = async (req, res) => {
         });
     } catch (error) {
         console.error("Stripe Error:", error);
+        if (error.type === 'StripeInvalidRequestError') {
+            return res.status(400).json({ message: error.message });
+        }
         res.status(500).json({ message: error.message });
     }
 };

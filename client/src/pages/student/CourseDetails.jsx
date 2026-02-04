@@ -65,6 +65,10 @@ const CourseDetails = () => {
 
   const handleDownloadCertificate = () => {
     if (!user || !course) return;
+    if (!enrollmentData || enrollmentData.progressPercent < 100) {
+      toast.error("Please complete 100% of the course to download the certificate.");
+      return;
+    }
 
     try {
       const pdfBlob = generateCertificate(
@@ -127,11 +131,19 @@ const CourseDetails = () => {
                   </Button>
 
                   {/* Certificate Button Visible After Enrollment */}
+                  {/* Certificate Button Visible After Enrollment */}
                   <Button
                     onClick={handleDownloadCertificate}
-                    className="!w-auto !bg-yellow-500 hover:!bg-yellow-600 !text-black border-none animate-pulse"
+                    disabled={!enrollmentData || enrollmentData.progressPercent < 100}
+                    className={`!w-auto border-none
+                      ${(!enrollmentData || enrollmentData.progressPercent < 100)
+                        ? '!bg-gray-300 text-gray-500 cursor-not-allowed'
+                        : '!bg-yellow-500 hover:!bg-yellow-600 !text-black animate-pulse'}
+                    `}
                   >
-                    🏆 Download Certificate
+                    {(!enrollmentData || enrollmentData.progressPercent < 100)
+                      ? `🔒 Complete 100% to Download (${enrollmentData?.progressPercent || 0}%)`
+                      : '🏆 Download Certificate'}
                   </Button>
                 </div>
               ) : (
@@ -236,7 +248,14 @@ const CourseDetails = () => {
                             <Button
                               variant="secondary"
                               size="sm"
-                              onClick={() => navigate(`/student/quiz/${quiz._id}`)}
+                              onClick={() => {
+                                if (completed) {
+                                  navigate(`/student/quiz/${quiz._id}`);
+                                } else {
+                                  // Open in new window for lockdown
+                                  window.open(`/student/quiz/${quiz._id}`, '_blank', 'noopener,noreferrer');
+                                }
+                              }}
                             >
                               {completed ? 'Result' : 'Take'}
                             </Button>

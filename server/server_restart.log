@@ -1,0 +1,24 @@
+
+> server@1.0.0 start
+> node server.js
+
+[dotenv@17.2.3] injecting env (4) from .env -- tip: 🔑 add access controls to secrets: https://dotenvx.com/ops
+[dotenv@17.2.3] injecting env (0) from .env -- tip: ⚙️  suppress all logs with { quiet: true }
+[dotenv@17.2.3] injecting env (0) from .env -- tip: ⚙️  write to custom object with { processEnv: myObject }
+Server running on port 5000
+MongoDB Connected
+DEBUG: getAllCourses Query: [Object: null prototype] { search: 'Full' }
+DEBUG: getAllCourses Query: [Object: null prototype] { search: 'NonExistent' }
+DEBUG: getAllCourses Query: [Object: null prototype] { search: 'Full StackFull Stack' }
+DEBUG: getAllCourses Query: [Object: null prototype] { search: 'Full Stack' }
+DEBUG: getAllCourses Query: [Object: null prototype] { search: '' }
+DEBUG: getAllCourses Query: [Object: null prototype] { search: 'fina' }
+DEBUG: getAllCourses Query: [Object: null prototype] { search: '' }
+DEBUG: getAllCourses Query: [Object: null prototype] { search: '' }
+DEBUG: getAllCourses Query: [Object: null prototype] { search: 'Full' }
+DEBUG: getAllCourses Query: [Object: null prototype] { search: '' }
+DEBUG: getAllCourses Query: [Object: null prototype] { search: 'f' }
+DEBUG: getAllCourses Query: [Object: null prototype] { search: 'fu' }
+DEBUG: getAllCourses Query: [Object: null prototype] { search: 'ful' }
+DEBUG: getAllCourses Query: [Object: null prototype] { search: 'full' }
+Must supply api_key

@@ -92,8 +92,11 @@ exports.getLessons = async (req, res) => {
 // POST /api/trainer/modules/:moduleId/lessons
 exports.createLesson = async (req, res) => {
   try {
+    console.log("SERVER: createLesson called");
     const { moduleId } = req.params;
     const { title, type, resourceUrl, contentText, durationMinutes } = req.body;
+    console.log("SERVER: Payload:", req.body);
+    console.log("SERVER: ModuleID:", moduleId);
 
     const mod = await Module.findOne({ _id: moduleId, trainerId: req.user.id });
     if (!mod) return res.status(404).json({ message: "Module not found" });

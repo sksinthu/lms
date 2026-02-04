@@ -17,12 +17,22 @@ const QuizTaker = () => {
     const [timeLeft, setTimeLeft] = useState(null); // Timer State
 
     // --- PROCTORING STATE ---
-    const [cameraActive, setCameraActive] = useState(false);
     const [warnings, setWarnings] = useState(0);
     const [violationMsg, setViolationMsg] = useState(null);
-    const videoRef = useRef(null);
     const canvasRef = useRef(null);
     const timerRef = useRef(null); // Timer Ref
+
+    // --- EXAM FLOW STATE ---
+    const [currentStep, setCurrentStep] = useState(0);
+    const [shuffledIndices, setShuffledIndices] = useState([]);
+
+    // --- ANTI-CHEAT HANDLERS ---
+    const preventAction = (e) => {
+        e.preventDefault();
+        alert("Action disabled during quiz!");
+    };
+
+    const userInfo = user ? `${user.name} (${user.email})` : "Student ID: 12345";
 
     useEffect(() => {
         loadData();
@@ -46,7 +56,7 @@ const QuizTaker = () => {
             document.removeEventListener('contextmenu', handleContextMenu);
             document.removeEventListener('visibilitychange', handleVisibilityChange);
             window.removeEventListener('blur', handleBlur);
-            stopCamera();
+            stopLockdown();
             if (timerRef.current) clearInterval(timerRef.current);
         };
     }, [id]);
@@ -61,6 +71,19 @@ const QuizTaker = () => {
             return () => clearTimeout(timerRef.current);
         }
     }, [timeLeft]);
+
+    // Shuffle Logic
+    useEffect(() => {
+        if (quiz?.questions) {
+            const indices = [...Array(quiz.questions.length).keys()];
+            // Fisher-Yates Shuffle
+            for (let i = indices.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [indices[i], indices[j]] = [indices[j], indices[i]];
+            }
+            setShuffledIndices(indices);
+        }
+    }, [quiz]);
 
     const handleAutoSubmit = () => {
         alert("Time is up! Submitting your quiz.");
@@ -85,23 +108,28 @@ const QuizTaker = () => {
     // --- PROCTORING LOGIC ---
     const startProctoring = async () => {
         try {
-            const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
-            if (videoRef.current) {
-                videoRef.current.srcObject = stream;
-                setCameraActive(true);
-            }
+            await document.documentElement.requestFullscreen(); // Force Fullscreen
         } catch (err) {
-            alert("Camera access is REQUIRED for proctoring. Please enable it to start.");
-            console.error("Camera error:", err);
+            alert("This quiz requires Fullscreen. Please grant permissions.");
+            console.error("Proctoring error:", err);
         }
     };
 
-    const stopCamera = () => {
-        if (videoRef.current && videoRef.current.srcObject) {
-            const tracks = videoRef.current.srcObject.getTracks();
-            tracks.forEach(track => track.stop());
+    const stopLockdown = () => {
+        if (document.fullscreenElement) {
+            document.exitFullscreen().catch(err => console.log(err));
         }
     };
+
+    useEffect(() => {
+        const handleFullscreenChange = () => {
+            if (!document.fullscreenElement && !submission && !submitting) {
+                handleViolation("You exited fullscreen mode!");
+            }
+        };
+        document.addEventListener('fullscreenchange', handleFullscreenChange);
+        return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
+    }, [submission, submitting]);
 
     const handleViolation = (msg) => {
         // If already submitted, ignore
@@ -115,7 +143,7 @@ const QuizTaker = () => {
             setTimeout(() => setViolationMsg(null), 3000);
 
             if (newCount >= 3) {
-                alert("Max violations reached. Auto-submitting quiz.");
+                alert("Security Violation Limit Reached! Auto-submitting quiz.");
                 handleSubmit();
             }
             return newCount;
@@ -141,6 +169,14 @@ const QuizTaker = () => {
         setAnswers(prev => ({ ...prev, [qIdx]: val }));
     };
 
+    const handleNext = () => {
+        if (currentStep < quiz.questions.length - 1) setCurrentStep(prev => prev + 1);
+    };
+
+    const handlePrev = () => {
+        if (currentStep > 0) setCurrentStep(prev => prev - 1);
+    };
+
     async function handleSubmit() {
         // Guard against double submission
         if (submitting) return;
@@ -155,7 +191,7 @@ const QuizTaker = () => {
         try {
             const res = await submitQuiz(id, { answers: answersArray });
             setSubmission(res.submission || { marksObtained: res.score, totalMarks: res.total }); // Fallback
-            stopCamera();
+            stopLockdown();
             alert(`Quiz Submitted!`);
         } catch (error) {
             alert(error.response?.data?.message || "Submission failed");
@@ -166,22 +202,19 @@ const QuizTaker = () => {
     if (loading) return <div className="p-8 text-center">Loading quiz...</div>;
     if (!quiz) return <div className="p-8 text-center">Quiz not found</div>;
 
-    // --- BLOCKED IF NOT ENROLLED OR CAMERA OFF ---
-    if (!submission && !cameraActive) {
+    // --- BLOCKED IF NOT IN FULLSCREEN ---
+    const isFullscreen = !!document.fullscreenElement;
+
+    if (!submission && !isFullscreen) {
         return (
             <div className="max-w-md mx-auto mt-20 p-8 text-center bg-white rounded-2xl border border-gray-100 shadow-xl">
-                <div className="text-4xl mb-4">📷</div>
-                <h1 className="text-2xl font-bold text-gray-900 mb-2">Proctoring Required</h1>
+                <div className="text-4xl mb-4">🔒</div>
+                <h1 className="text-2xl font-bold text-gray-900 mb-2">Lockdown Mode Required</h1>
                 <p className="text-gray-500 mb-6">
-                    This quiz is proctored. You must enable your camera to proceed.
-                    <br /><span className="text-xs text-red-500">Anti-cheating measures active.</span>
+                    This quiz requires <strong>Fullscreen Mode</strong>.
+                    <br /><span className="text-xs text-red-500">Exiting fullscreen or switching tabs will be recorded as a violation.</span>
                 </p>
-                <div className="bg-gray-100 w-full h-64 rounded-xl mb-6 overflow-hidden flex items-center justify-center">
-                    <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover transform scale-x-[-1]" />
-                </div>
-                {!cameraActive && (
-                    <Button onClick={startProctoring} className="w-full">Enable Camera & Start</Button>
-                )}
+                <Button onClick={startProctoring} className="w-full">Enter Fullscreen & Start</Button>
             </div>
         );
     }
@@ -209,40 +242,38 @@ const QuizTaker = () => {
         );
     }
 
+    // --- ACTIVE QUESTION ---
+    const activeQIdx = shuffledIndices[currentStep];
+    const activeQ = quiz.questions[activeQIdx];
+
     // --- WATERMARK GENERATION ---
     const watermarkText = `${user?.email || 'Student'} - ${new Date().toLocaleDateString()}`;
 
     return (
-        <div className="max-w-3xl mx-auto space-y-6 pb-20 select-none relative" onCopy={(e) => e.preventDefault()} onPaste={(e) => e.preventDefault()}>
-            {/* WATERMARK OVERLAY */}
-            <div className="fixed inset-0 pointer-events-none z-50 flex flex-wrap content-between justify-between opacity-5 overflow-hidden select-none">
-                {Array.from({ length: 20 }).map((_, i) => (
-                    <div key={i} className="transform -rotate-45 text-2xl font-black text-gray-900 m-10 whitespace-nowrap">
-                        {watermarkText}
-                    </div>
-                ))}
-            </div>
+        <div
+            className={`max-w-3xl mx-auto space-y-6 pb-20 select-none relative transition-all duration-300 ${violationMsg ? 'blur-sm grayscale pointer-events-none' : ''}`}
+            onContextMenu={preventAction}
+            onCopy={preventAction}
+            onCut={preventAction}
+            onPaste={preventAction}
+        >
 
-            {/* WEBCAM FEED (PIP) */}
-            <div className="fixed bottom-4 right-4 w-48 h-36 bg-black rounded-lg shadow-2xl border-2 border-primary-500 overflow-hidden z-40 group">
-                <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover transform scale-x-[-1]" />
-                <div className="absolute top-2 right-2 w-3 h-3 bg-red-500 rounded-full animate-pulse border border-white"></div>
-                <div className="absolute bottom-1 left-2 text-[10px] text-white font-mono opacity-0 group-hover:opacity-100 transition-opacity">REC</div>
-            </div>
 
             {/* HIDDEN CANVAS FOR SNAPSHOTS */}
             <canvas ref={canvasRef} className="hidden" />
 
             {/* VIOLATION WARNING */}
             {violationMsg && (
-                <div className="fixed top-20 left-1/2 transform -translate-x-1/2 bg-red-600 text-white px-6 py-3 rounded-full shadow-lg z-50 animate-bounce font-bold">
-                    ⚠️ {violationMsg}
+                <div className="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-red-600 text-white px-8 py-6 rounded-2xl shadow-2xl z-[100] animate-bounce text-center">
+                    <div className="text-4xl mb-2">⚠️</div>
+                    <div className="font-bold text-xl">{violationMsg}</div>
+                    <div className="text-sm mt-2 opacity-80">Click inside window to resume</div>
                 </div>
             )}
 
             <Button onClick={() => {
                 if (window.confirm("Exit quiz? Progress will be lost.")) {
-                    stopCamera();
+                    stopLockdown();
                     navigate(-1);
                 }
             }} className="!w-auto !bg-transparent !text-gray-500 hover:!text-gray-900 mb-4 px-0">
@@ -252,7 +283,10 @@ const QuizTaker = () => {
             <div className="flex justify-between items-center bg-white p-6 rounded-2xl border border-gray-100 shadow-sm sticky top-20 z-10">
                 <div>
                     <h1 className="text-xl font-bold text-gray-900">{quiz.title}</h1>
-                    <p className="text-sm text-gray-500">{quiz.questions.length} Questions • {quiz.timeLimitMinutes} Mins</p>
+                    <div className="mt-1 inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">
+                        <span className="w-1.5 h-1.5 rounded-full bg-red-600 animate-pulse"></span>
+                        Lockdown Active
+                    </div>
                 </div>
 
                 <div className="flex items-center gap-6">
@@ -265,89 +299,103 @@ const QuizTaker = () => {
                         </div>
                     )}
                     <div className="text-right">
-                        <span className="text-xs font-bold text-gray-400 uppercase">Progress</span>
-                        <div className="text-primary-600 font-bold">{Object.keys(answers).length} / {quiz.questions.length}</div>
+                        <span className="text-xs font-bold text-gray-400 uppercase">Question</span>
+                        <div className="text-primary-600 font-bold">{currentStep + 1} / {quiz.questions.length}</div>
                     </div>
                 </div>
             </div>
 
-            <div className="space-y-6">
-                {quiz.questions.map((q, idx) => (
-                    <div key={q._id} className="bg-white p-8 rounded-2xl border border-gray-100 shadow-sm transition-all hover:shadow-md">
-                        <div className="flex gap-4 mb-6">
-                            <span className="bg-gray-100 text-gray-600 w-8 h-8 rounded-full flex items-center justify-center font-bold shrink-0">
-                                {idx + 1}
-                            </span>
-                            <div className="flex-1">
-                                <h3 className="text-lg font-medium text-gray-900 pt-1">{q.question}</h3>
-                                {q.type === 'multi' && <p className="text-xs text-blue-500 mt-1">Multiple answers possible</p>}
-                            </div>
-                        </div>
-
-                        <div className="space-y-3 pl-12">
-                            {q.type === 'mcq' && q.options.map((opt, optIdx) => (
-                                <label
-                                    key={optIdx}
-                                    className={`flex items-center gap-3 p-4 rounded-xl border cursor-pointer transition-all ${answers[idx] === optIdx
-                                        ? 'border-primary-500 bg-primary-50 ring-1 ring-primary-500'
-                                        : 'border-gray-200 hover:bg-gray-50'
-                                        }`}
-                                >
-                                    <div className={`w-5 h-5 rounded-full border flex items-center justify-center ${answers[idx] === optIdx ? 'border-primary-600' : 'border-gray-300'
-                                        }`}>
-                                        {answers[idx] === optIdx && <div className="w-2.5 h-2.5 bg-primary-600 rounded-full" />}
-                                    </div>
-                                    <input
-                                        type="radio"
-                                        name={`q-${idx}`}
-                                        className="hidden"
-                                        onChange={() => handleOptionSelect(idx, optIdx)}
-                                        checked={answers[idx] === optIdx}
-                                    />
-                                    <span className="text-gray-700">{opt}</span>
-                                </label>
-                            ))}
-
-                            {q.type === 'multi' && q.options.map((opt, optIdx) => (
-                                <label
-                                    key={optIdx}
-                                    className={`flex items-center gap-3 p-4 rounded-xl border cursor-pointer transition-all ${answers[idx]?.includes(optIdx)
-                                        ? 'border-primary-500 bg-primary-50 ring-1 ring-primary-500'
-                                        : 'border-gray-200 hover:bg-gray-50'
-                                        }`}
-                                >
-                                    <div className={`w-5 h-5 rounded border flex items-center justify-center ${answers[idx]?.includes(optIdx) ? 'border-primary-600 bg-primary-600' : 'border-gray-300'
-                                        }`}>
-                                        {answers[idx]?.includes(optIdx) && <div className="w-2 h-2 bg-white" />}
-                                    </div>
-                                    <input
-                                        type="checkbox"
-                                        className="hidden"
-                                        onChange={() => handleMultiSelect(idx, optIdx)}
-                                        checked={answers[idx]?.includes(optIdx)}
-                                    />
-                                    <span className="text-gray-700">{opt}</span>
-                                </label>
-                            ))}
-
-                            {q.type === 'short_answer' && (
-                                <input
-                                    type="text"
-                                    className="w-full p-4 rounded-xl border border-gray-200 focus:border-primary-500 outline-none transition-all"
-                                    placeholder="Type your answer here..."
-                                    value={answers[idx] || ''}
-                                    onChange={(e) => handleShortAnswer(idx, e.target.value)}
-                                />
-                            )}
+            {/* ACTIVE QUESTION CARD */}
+            {activeQ && (
+                <div className="bg-white p-8 rounded-2xl border border-gray-100 shadow-sm min-h-[400px] flex flex-col">
+                    <div className="flex gap-4 mb-6">
+                        <span className="bg-gray-100 text-gray-600 w-10 h-10 rounded-full flex items-center justify-center font-bold shrink-0 text-lg">
+                            {currentStep + 1}
+                        </span>
+                        <div className="flex-1">
+                            <h3 className="text-xl font-semibold text-gray-900 pt-2">{activeQ.question}</h3>
+                            {activeQ.type === 'multi' && <p className="text-xs text-blue-500 mt-1">Multiple answers possible</p>}
+                            {activeQ.type === 'short_answer' && <p className="text-xs text-purple-500 mt-1">Type your exact answer</p>}
                         </div>
                     </div>
-                ))}
-            </div>
 
-            <div className="flex justify-end pt-6">
-                <Button onClick={handleSubmit} disabled={submitting} className="!w-auto !px-8 !py-4 !text-lg shadow-xl shadow-primary-500/30 hover:shadow-primary-500/40">
-                    {submitting ? 'Submitting...' : 'Submit Quiz'}
+                    <div className="space-y-4 pl-14 flex-1">
+                        {activeQ.type === 'mcq' && activeQ.options.map((opt, optIdx) => (
+                            <label
+                                key={optIdx}
+                                className={`flex items-center gap-4 p-5 rounded-xl border cursor-pointer transition-all hover:scale-[1.01] ${answers[activeQIdx] === optIdx
+                                    ? 'border-primary-500 bg-primary-50 ring-1 ring-primary-500 shadow-sm'
+                                    : 'border-gray-200 hover:bg-gray-50'
+                                    }`}
+                            >
+                                <div className={`w-6 h-6 rounded-full border flex items-center justify-center shrink-0 ${answers[activeQIdx] === optIdx ? 'border-primary-600' : 'border-gray-300'}`}>
+                                    {answers[activeQIdx] === optIdx && <div className="w-3 h-3 bg-primary-600 rounded-full" />}
+                                </div>
+                                <input
+                                    type="radio"
+                                    name={`q-${activeQIdx}`}
+                                    className="hidden"
+                                    onChange={() => handleOptionSelect(activeQIdx, optIdx)}
+                                    checked={answers[activeQIdx] === optIdx}
+                                />
+                                <span className="text-gray-700 text-lg">{opt}</span>
+                            </label>
+                        ))}
+
+                        {activeQ.type === 'multi' && activeQ.options.map((opt, optIdx) => (
+                            <label
+                                key={optIdx}
+                                className={`flex items-center gap-3 p-4 rounded-xl border cursor-pointer transition-all ${answers[activeQIdx]?.includes(optIdx)
+                                    ? 'border-primary-500 bg-primary-50 ring-1 ring-primary-500'
+                                    : 'border-gray-200 hover:bg-gray-50'
+                                    }`}
+                            >
+                                <div className={`w-5 h-5 rounded border flex items-center justify-center ${answers[activeQIdx]?.includes(optIdx) ? 'border-primary-600 bg-primary-600' : 'border-gray-300'
+                                    }`}>
+                                    {answers[activeQIdx]?.includes(optIdx) && <div className="w-2 h-2 bg-white" />}
+                                </div>
+                                <input
+                                    type="checkbox"
+                                    className="hidden"
+                                    onChange={() => handleMultiSelect(activeQIdx, optIdx)}
+                                    checked={answers[activeQIdx]?.includes(optIdx)}
+                                />
+                                <span className="text-gray-700">{opt}</span>
+                            </label>
+                        ))}
+
+                        {activeQ.type === 'short_answer' && (
+                            <textarea
+                                className="w-full p-4 rounded-xl border border-gray-200 focus:border-primary-500 outline-none transition-all text-lg min-h-[150px]"
+                                placeholder="Type your answer here..."
+                                value={answers[activeQIdx] || ''}
+                                onChange={(e) => handleShortAnswer(activeQIdx, e.target.value)}
+                            />
+                        )}
+                    </div>
+                </div>
+            )}
+
+            {/* NAVIGATION */}
+            <div className="flex justify-between items-center pt-6">
+                <Button
+                    variant="secondary"
+                    onClick={handlePrev}
+                    disabled={currentStep === 0}
+                    className={currentStep === 0 ? 'opacity-50' : ''}
+                >
+                    Previous
                 </Button>
+
+                {currentStep === quiz.questions.length - 1 ? (
+                    <Button onClick={handleSubmit} disabled={submitting} className="bg-green-600 hover:bg-green-700">
+                        {submitting ? 'Submitting...' : 'Submit Quiz'}
+                    </Button>
+                ) : (
+                    <Button onClick={handleNext}>
+                        Next Question →
+                    </Button>
+                )}
             </div>
         </div>
     );

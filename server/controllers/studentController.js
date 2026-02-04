@@ -72,7 +72,19 @@ const recalculateProgress = async (studentId, courseId) => {
 // --- FOR PAGE: CourseLibrary.jsx ---
 exports.getAllCourses = async (req, res) => {
     try {
-        const courses = await Course.find({ status: 'published' })
+        console.log("DEBUG: getAllCourses Query:", req.query);
+        const { search } = req.query;
+        let query = { status: 'published' };
+
+        if (search) {
+            query.$or = [
+                { title: { $regex: search, $options: 'i' } },
+                { description: { $regex: search, $options: 'i' } },
+                { category: { $regex: search, $options: 'i' } }
+            ];
+        }
+
+        const courses = await Course.find(query)
             .populate('trainerId', 'name email')
             .sort({ createdAt: -1 });
         res.json(courses);
@@ -425,13 +437,13 @@ exports.getQuizDetails = async (req, res) => {
         // But schema has correctIndex in questions array, so we should ideally sanitize it or handle it on frontend trusted.
         // For simplicity here, sending full object, but in PROD strip correctIndex.
 
-        // Strip correctIndex for security
-        const sanitizedQuestions = quiz.questions.map(q => ({
-            _id: q._id,
-            question: q.question,
-            options: q.options
-            // correctIndex removed
-        }));
+        // Strip sensitive answer fields for security
+        const sanitizedQuestions = quiz.questions.map(q => {
+            const qObj = q.toObject();
+            console.log("DEBUG: raw question object:", qObj);
+            const { correctIndex, correctIndices, correctAnswer, ...rest } = qObj;
+            return rest;
+        });
 
         const sanitizedQuiz = {
             ...quiz.toObject(),

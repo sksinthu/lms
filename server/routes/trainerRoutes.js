@@ -13,6 +13,7 @@ const trainerDashboardRoutes = require('./trainerDashboardRoutes');
 const trainerProfileRoutes = require('./trainerProfileRoutes');
 const trainerStudentCrudRoutes = require('./trainerStudentCrudRoutes');
 const trainerTestRoutes = require('./trainerTestRoutes');
+const trainerAIRoutes = require('./trainerAIRoutes');
 
 // All trainer APIs require auth + trainer role
 router.use(protect, trainerOnly);
@@ -27,5 +28,6 @@ router.use(trainerDashboardRoutes);
 router.use(trainerProfileRoutes);
 router.use(trainerStudentCrudRoutes);
 router.use(trainerTestRoutes);
+router.use('/ai', trainerAIRoutes);
 
 module.exports = router;

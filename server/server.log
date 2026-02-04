@@ -1,0 +1,171 @@
+nohup: ignoring input
+
+> server@1.0.0 start
+> node server.js
+
+[dotenv@17.2.3] injecting env (6) from .env -- tip: 🔄 add secrets lifecycle management: https://dotenvx.com/ops
+[dotenv@17.2.3] injecting env (0) from .env -- tip: ⚙️  suppress all logs with { quiet: true }
+[dotenv@17.2.3] injecting env (0) from .env -- tip: ⚙️  enable debug logging with { debug: true }
+Server running on port 5000
+MongoDB Connected
+createQuiz: body {
+  title: 'h1',
+  timeLimitMinutes: 10,
+  totalMarks: 20,
+  questions: [
+    {
+      question: 'React is a ____ library?',
+      type: 'mcq',
+      options: [Array],
+      correctIndex: 1
+    },
+    {
+      question: 'What is the correct way to create a hyperlink in HTML?',
+      type: 'mcq',
+      options: [Array],
+      correctIndex: 1
+    },
+    {
+      question: 'Which HTML tag is used to define a paragraph?',
+      type: 'mcq',
+      options: [Array],
+      correctIndex: 3
+    },
+    {
+      question: 'What does the "DOCTYPE" in an HTML document declare?',
+      type: 'mcq',
+      options: [Array],
+      correctIndex: 1
+    },
+    {
+      question: 'Which HTML tag is used to create a list?',
+      type: 'mcq',
+      options: [Array],
+      correctIndex: 2
+    },
+    {
+      question: 'What does the "id" attribute do in an HTML element?',
+      type: 'mcq',
+      options: [Array],
+      correctIndex: 1
+    }
+  ]
+}
+createQuiz: title: h1 type: string
+DEBUG: getAllCourses Query: [Object: null prototype] { search: '' }
+DEBUG: raw question object: {
+  type: 'mcq',
+  question: 'React is a ____ library?',
+  options: [ 'Backend', 'Frontend', 'Database', 'OS' ],
+  correctIndex: 1,
+  correctIndices: [],
+  correctAnswer: ''
+}
+DEBUG: raw question object: {
+  type: 'mcq',
+  question: 'What is the correct way to create a hyperlink in HTML?',
+  options: [ '<hyperlink>', '<a href="url">', '<link url>', '<webaddress>' ],
+  correctIndex: 1,
+  correctIndices: [],
+  correctAnswer: ''
+}
+DEBUG: raw question object: {
+  type: 'mcq',
+  question: 'Which HTML tag is used to define a paragraph?',
+  options: [ '<tag>', '<para>', '<paragraph>', '<p>' ],
+  correctIndex: 3,
+  correctIndices: [],
+  correctAnswer: ''
+}
+DEBUG: raw question object: {
+  type: 'mcq',
+  question: 'What does the "DOCTYPE" in an HTML document declare?',
+  options: [
+    'The document type of the web browser',
+    'The version of HTML used',
+    'The character encoding used',
+    'The name of the website'
+  ],
+  correctIndex: 1,
+  correctIndices: [],
+  correctAnswer: ''
+}
+DEBUG: raw question object: {
+  type: 'mcq',
+  question: 'Which HTML tag is used to create a list?',
+  options: [ '<list>', '<lists>', '<ul>', '<listing>' ],
+  correctIndex: 2,
+  correctIndices: [],
+  correctAnswer: ''
+}
+DEBUG: raw question object: {
+  type: 'mcq',
+  question: 'What does the "id" attribute do in an HTML element?',
+  options: [
+    'It sets the name of the webpage',
+    'It defines a unique identifier for the element',
+    'It sets the class of the element',
+    'It sets the value of the element'
+  ],
+  correctIndex: 1,
+  correctIndices: [],
+  correctAnswer: ''
+}
+DEBUG: raw question object: {
+  type: 'mcq',
+  question: 'React is a ____ library?',
+  options: [ 'Backend', 'Frontend', 'Database', 'OS' ],
+  correctIndex: 1,
+  correctIndices: [],
+  correctAnswer: ''
+}
+DEBUG: raw question object: {
+  type: 'mcq',
+  question: 'What is the correct way to create a hyperlink in HTML?',
+  options: [ '<hyperlink>', '<a href="url">', '<link url>', '<webaddress>' ],
+  correctIndex: 1,
+  correctIndices: [],
+  correctAnswer: ''
+}
+DEBUG: raw question object: {
+  type: 'mcq',
+  question: 'Which HTML tag is used to define a paragraph?',
+  options: [ '<tag>', '<para>', '<paragraph>', '<p>' ],
+  correctIndex: 3,
+  correctIndices: [],
+  correctAnswer: ''
+}
+DEBUG: raw question object: {
+  type: 'mcq',
+  question: 'What does the "DOCTYPE" in an HTML document declare?',
+  options: [
+    'The document type of the web browser',
+    'The version of HTML used',
+    'The character encoding used',
+    'The name of the website'
+  ],
+  correctIndex: 1,
+  correctIndices: [],
+  correctAnswer: ''
+}
+DEBUG: raw question object: {
+  type: 'mcq',
+  question: 'Which HTML tag is used to create a list?',
+  options: [ '<list>', '<lists>', '<ul>', '<listing>' ],
+  correctIndex: 2,
+  correctIndices: [],
+  correctAnswer: ''
+}
+DEBUG: raw question object: {
+  type: 'mcq',
+  question: 'What does the "id" attribute do in an HTML element?',
+  options: [
+    'It sets the name of the webpage',
+    'It defines a unique identifier for the element',
+    'It sets the class of the element',
+    'It sets the value of the element'
+  ],
+  correctIndex: 1,
+  correctIndices: [],
+  correctAnswer: ''
+}

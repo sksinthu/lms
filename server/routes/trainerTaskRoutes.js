@@ -10,6 +10,8 @@ const {
   updateQuiz,
   toggleQuizPublish,
   deleteQuiz,
+  getSubmissions,
+  updateSubmissionGrade,
 } = require("../controllers/trainerTaskController");
 
 router.use(protect, trainerOnly);
@@ -26,5 +28,9 @@ router.post("/lessons/:lessonId/quizzes", createQuiz);
 router.put("/quizzes/:id", updateQuiz);
 router.patch("/quizzes/:id/publish", toggleQuizPublish);
 router.delete("/quizzes/:id", deleteQuiz);
+
+// Submissions
+router.get("/submissions", getSubmissions);
+router.patch("/submissions/:id/grade", updateSubmissionGrade);
 
 module.exports = router;

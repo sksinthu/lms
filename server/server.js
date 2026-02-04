@@ -37,6 +37,9 @@ app.get('/', (req, res) => {
   res.send('LMS API is running');
 });
 
+// Serve Uploads
+app.use('/uploads', express.static('uploads'));
+
 // Mount Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);

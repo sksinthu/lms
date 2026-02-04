@@ -28,7 +28,9 @@ export const getQuizzes = async (lessonId) => {
 };
 
 export const createQuiz = async (lessonId, payload) => {
-  const res = await api.post(`/trainer/lessons/${lessonId}/quizzes`, payload);
+  const res = await api.post(`/trainer/lessons/${lessonId}/quizzes`, payload, {
+    headers: { "Content-Type": "application/json" }
+  });
   return res.data;
 };
 
@@ -44,5 +46,16 @@ export const deleteQuiz = async (id) => {
 
 export const updateQuiz = async (id, payload) => {
   const res = await api.put(`/trainer/quizzes/${id}`, payload);
+  return res.data;
+};
+
+// Submissions
+export const getSubmissions = async (courseId = "", taskType = "") => {
+  const res = await api.get(`/trainer/submissions?courseId=${courseId}&taskType=${taskType}`);
+  return res.data;
+};
+
+export const gradeSubmission = async (id, payload) => {
+  const res = await api.patch(`/trainer/submissions/${id}/grade`, payload);
   return res.data;
 };

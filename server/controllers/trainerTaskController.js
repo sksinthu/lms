@@ -1,6 +1,7 @@
 const Lesson = require("../models/Lesson");
 const Assignment = require("../models/Assignment");
 const Quiz = require("../models/Quiz");
+const Submission = require("../models/Submission");
 
 // validate lesson belongs to trainer
 async function findTrainerLesson(lessonId, trainerId) {
@@ -106,7 +107,9 @@ exports.getQuizzes = async (req, res) => {
 exports.createQuiz = async (req, res) => {
   try {
     const { lessonId } = req.params;
+    console.log("createQuiz: body", req.body); // DEBUG LOG
     const { title, timeLimitMinutes, totalMarks, questions } = req.body;
+    console.log("createQuiz: title:", title, "type:", typeof title); // DEBUG LOG
 
     const lesson = await findTrainerLesson(lessonId, req.user.id);
     if (!lesson) return res.status(404).json({ message: "Lesson not found" });
@@ -180,6 +183,52 @@ exports.deleteQuiz = async (req, res) => {
     if (!deleted) return res.status(404).json({ message: "Quiz not found" });
 
     return res.json({ message: "Quiz deleted" });
+  } catch (err) {
+    return res.status(500).json({ message: err.message });
+  }
+};
+
+/* -------------------- SUBMISSIONS (NEW) -------------------- */
+
+// GET /api/trainer/submissions
+exports.getSubmissions = async (req, res) => {
+  try {
+    const { courseId, taskType } = req.query;
+
+    let query = { trainerId: req.user.id };
+    if (courseId) query.courseId = courseId;
+    if (taskType) query.taskType = taskType;
+
+    const items = await Submission.find(query)
+      .populate("studentId", "name email")
+      .populate("courseId", "title")
+      .populate("taskId", "title")
+      .sort({ createdAt: -1 });
+
+    return res.json(items);
+  } catch (err) {
+    return res.status(500).json({ message: err.message });
+  }
+};
+
+// PATCH /api/trainer/submissions/:id/grade
+exports.updateSubmissionGrade = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { marksObtained, feedback } = req.body;
+
+    const submission = await Submission.findOne({ _id: id, trainerId: req.user.id });
+    if (!submission) return res.status(404).json({ message: "Submission not found" });
+
+    if (marksObtained !== undefined) {
+      submission.marksObtained = Number(marksObtained);
+      submission.status = "graded";
+      submission.gradedAt = new Date();
+    }
+    if (feedback !== undefined) submission.feedback = feedback.trim();
+
+    await submission.save();
+    return res.json(submission);
   } catch (err) {
     return res.status(500).json({ message: err.message });
   }

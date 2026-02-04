@@ -68,6 +68,6 @@ export const generateCertificate = (studentName, courseName, trainerName = "LMS 
     doc.text(`Instructor: ${trainerName}`, width - 60, 170, { align: "center" });
     doc.line(width - 80, 172, width - 40, 172);
 
-    // Save
-    doc.save(`Certificate_${courseName.replace(/\s+/g, '_')}.pdf`);
+    // Return Blob instead of saving directly
+    return doc.output('blob');
 };

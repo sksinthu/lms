@@ -210,6 +210,19 @@ const LessonViewer = () => {
                                         <p>Video Placeholder</p>
                                     </div>
                                 )
+                            ) : lesson.type === 'pdf' ? (
+                                lesson.resourceUrl ? (
+                                    <iframe
+                                        src={lesson.resourceUrl}
+                                        title={lesson.title}
+                                        className="w-full h-full bg-white"
+                                    />
+                                ) : (
+                                    <div className="text-white text-center p-10">
+                                        <DocumentTextIcon className="h-16 w-16 mx-auto mb-2 opacity-50" />
+                                        <p className="text-lg font-bold">PDF Placeholder (No URL)</p>
+                                    </div>
+                                )
                             ) : (
                                 <div className="text-white text-center p-10">
                                     <DocumentTextIcon className="h-16 w-16 mx-auto mb-2 opacity-50" />

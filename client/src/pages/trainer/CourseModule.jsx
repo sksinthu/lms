@@ -52,6 +52,13 @@ export default function CourseModule() {
       return;
     }
 
+    const priceVal = Number(price || 0);
+    // Stripe minimum for INR is ~₹40, so verify > 50 or 0
+    if (priceVal > 0 && priceVal < 100) {
+      alert("Paid courses must have a price of at least ₹100");
+      return;
+    }
+
     try {
       setError("");
       setActionLoadingId("create");
@@ -63,7 +70,7 @@ export default function CourseModule() {
         price: Number(price || 0),
         description,
       };
-//Create Course
+      //Create Course
       const created = await createCourse(payload);
       setCourses((prev) => [created, ...prev]);
 
@@ -101,6 +108,12 @@ export default function CourseModule() {
   async function saveEdit() {
     if (!editTitle.trim()) {
       alert("Title cannot be empty");
+      return;
+    }
+
+    const editPriceVal = Number(editPrice || 0);
+    if (editPriceVal > 0 && editPriceVal < 100) {
+      alert("Paid courses must have a price of at least ₹100");
       return;
     }
 
@@ -277,8 +290,8 @@ export default function CourseModule() {
                     {actionLoadingId === c._id
                       ? "Please wait..."
                       : c.status === "published"
-                      ? "Unpublish"
-                      : "Publish"}
+                        ? "Unpublish"
+                        : "Publish"}
                   </button>
                   <button
                     style={dangerBtn}
